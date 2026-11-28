@@ -12,11 +12,14 @@ Este archivo define cómo se trabaja en este repo. Leelo completo antes de tocar
 
 1. **Una etapa por vez.** Trabajá solo en la etapa indicada en la sección 3. Al terminarla, mostrá qué hiciste y frená. No arranques la siguiente sin aprobación explícita.
 2. **Sin suposiciones.** Si algo no está en este archivo, en el README o en el código, es "sin dato": preguntá antes de inventarlo.
-3. **Git acotado.** No ejecutes `git init`, `push`, `tag`, `rebase` ni nada que reescriba el historial. Al cerrar una etapa aprobada, hacé un solo commit:
+3. **Git acotado.** No ejecutes `git init`, `tag`, `rebase`, `push --force` ni nada que reescriba el historial. Al cerrar una etapa aprobada, hacé un solo commit:
    - Antes, corré `git status` y mostrame la lista de archivos. Nunca uses `git add -A` ni `git add .`: agregá los archivos por nombre.
    - Verificá con `git check-ignore` que `.env` y `data/` (salvo los ejemplos) no estén incluidos. Si aparece algo sospechoso, frená y avisá.
    - Mensaje: `etapa N: descripción corta`.
-   El push lo hago yo.
+   - **Push:** permitido solo después de un chequeo de secretos sobre todo el historial. Antes de cada push:
+     - `git log --all -- .env` no muestra nada.
+     - En `git log -p --all` no aparecen keys de OpenRouter (`sk-or-`), tokens de Telegram (`número:AA…`) ni ningún string con forma de secreto.
+     - Se le muestra el resultado del chequeo al dueño del repo. Si aparece algo, no se pushea: se frena y se avisa.
 4. **Sin subagentes.** No lances agentes ni tareas en paralelo.
 5. **Sin trabajo de más.** Nada de funcionalidades, archivos, refactors ni dependencias que no pida la etapa. Si ves algo para mejorar, anotalo en `docs/ideas.md` y seguí.
 6. **Dependencias mínimas.** Antes de agregar una dependencia nueva, justificala en una línea y esperá el ok. Versiones fijadas en `pyproject.toml`.
