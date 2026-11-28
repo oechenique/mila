@@ -16,6 +16,8 @@ vars:
   # Variación de volumen: últimas N semanas contra las N anteriores.
   semanas_ventana: 8
   # visitas_semana. Atraso = días sin comprar / frecuencia habitual.
+  # Con más de atraso_perdido el cliente sale de las visitas y va a clientes_perdidos.
+  atraso_perdido: 5
   atraso_dejo_de_comprar: 3
   atraso_atrasado: 2
   caida_volumen: -0.30

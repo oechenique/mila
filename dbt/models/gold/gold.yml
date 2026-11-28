@@ -79,12 +79,17 @@ models:
         data_type: varchar
 
   - name: visitas_semana
-    description: A quién visitar esta semana, en orden, con el motivo y los datos que lo explican.
+    description: >
+      A quién visitar esta semana, en orden de prioridad, con el motivo y los datos que lo explican. No
+      incluye a los clientes perdidos (están en clientes_perdidos).
     columns:
-      - name: orden
+      - name: prioridad
+        description: Orden explícito de la visita (1 = la más urgente). Los que vienen creciendo van al final.
         data_type: integer
         constraints: [{type: not_null}]
-        data_tests: [unique]
+        data_tests:
+          - unique
+          - rango: {arguments: {min: 1}}
       - name: cliente_id
         data_type: varchar
         constraints: [{type: not_null}]
@@ -94,11 +99,10 @@ models:
       - name: cliente
         data_type: varchar
         constraints: [{type: not_null}]
-      - name: prioridad
-        data_type: integer
+      - name: es_buena_noticia
+        description: El cliente viene creciendo (no es un problema a resolver, es una oportunidad).
+        data_type: boolean
         constraints: [{type: not_null}]
-        data_tests:
-          - rango: {arguments: {min: 1, max: 5}}
       - name: motivo
         data_type: varchar
         constraints: [{type: not_null}]
@@ -124,6 +128,46 @@ models:
         constraints: [{type: not_null}]
       - name: productos_dejados
         data_type: varchar
+
+  - name: clientes_perdidos
+    description: >
+      Clientes que no compran hace más de var('atraso_perdido') veces su frecuencia habitual. No entran en
+      visitas_semana: Mila los menciona aparte.
+    columns:
+      - name: orden
+        description: Primero los perdidos más recientes.
+        data_type: integer
+        constraints: [{type: not_null}]
+        data_tests: [unique]
+      - name: cliente_id
+        data_type: varchar
+        constraints: [{type: not_null}]
+        data_tests:
+          - unique
+          - relationships: {arguments: {to: ref('metricas_cliente'), field: cliente_id}}
+      - name: cliente
+        data_type: varchar
+        constraints: [{type: not_null}]
+      - name: fecha_referencia
+        data_type: date
+        constraints: [{type: not_null}]
+      - name: ultima_compra
+        data_type: date
+        constraints: [{type: not_null}]
+      - name: dias_sin_comprar
+        data_type: integer
+        constraints: [{type: not_null}]
+      - name: frecuencia_habitual_dias
+        data_type: double
+        constraints: [{type: not_null}]
+      - name: atraso
+        data_type: double
+        constraints: [{type: not_null}]
+        data_tests:
+          - rango: {arguments: {min: 0}}
+      - name: pedidos
+        data_type: integer
+        constraints: [{type: not_null}]
 
   - name: resumen_mes
     description: Cómo viene cada mes calendario, en monto, pedidos y clientes.

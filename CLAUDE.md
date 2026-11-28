@@ -69,8 +69,10 @@ Cada etapa tiene un entregable y una definición de hecho. No está hecha hasta 
 - **silver:** tipos correctos, nombres de cliente normalizados, duplicados fuera, filas inválidas a una tabla de rechazos.
 - **gold:** `metricas_cliente` (frecuencia habitual, días sin comprar, variación de volumen), `visitas_semana` (lista ordenada con motivo), `resumen_mes`, `precios_producto`.
 - **Variación de volumen:** volumen = cantidad. Se mide en ventanas móviles de 8 semanas contra la fecha de referencia: la cantidad promedio por pedido de las últimas 8 semanas contra la de las 8 anteriores. Es por pedido para que no dependa de cuántos pedidos caen en cada ventana; comprar menos seguido lo mide el atraso. El monto queda para `resumen_mes`.
+- **Perdidos:** un cliente con más de 5 × su frecuencia habitual sin comprar (`atraso_perdido` en `dbt_project.yml`) no entra en `visitas_semana`. Va a la tabla gold `clientes_perdidos` y Mila lo menciona aparte.
+- **`visitas_semana`** tiene una columna `prioridad` explícita (1 = la visita más urgente, única) y `es_buena_noticia` para los que vienen creciendo, que van al final.
 - **Motivos de `visitas_semana`**, de más a menos urgente (un motivo por cliente; umbrales en `vars` de `dbt_project.yml`):
-  1. Dejó de comprar: días sin comprar ≥ 3 × frecuencia habitual.
+  1. Dejó de comprar: días sin comprar ≥ 3 × frecuencia habitual (y hasta 5 ×).
   2. Viene atrasado: ≥ 2 × frecuencia habitual.
   3. Dejó de llevar productos: productos que estaban en al menos la mitad de sus 8 pedidos previos y faltan en los últimos 3.
   4. Bajó el volumen: variación ≤ −30%.
@@ -91,11 +93,17 @@ Cada etapa tiene un entregable y una definición de hecho. No está hecha hasta 
   5. Alias a mano en la seed `dbt/seeds/alias_clientes.csv` (variante → cliente canónico), mantenida por el dueño.
   6. La similitud difusa (`jaro_winkler_similarity`) solo propone candidatos a revisión, nunca une sola.
   7. Nombre a mostrar: la variante más frecuente. `cliente_id`: hash de la clave, estable entre corridas.
+- **Test de la demo** (`dbt/tests/casos_demo.sql`), solo con los datos de ejemplo y fecha de referencia 30/11/2026:
+  - Las 3 primeras visitas son Almacén Don Juan, Autoservicio Los Hermanos y Kiosco La Esquina, en ese orden.
+  - Despensa Marta aparece como creciendo.
+  - Autoservicio El Trébol está en `clientes_perdidos` y no en `visitas_semana`.
 - **Hecho cuando:** `dbt build` corre limpio y `visitas_semana` devuelve los casos esperados del ejemplo.
 
 ### Etapa 3 · Tools
 - Funciones en `src/tools/` que solo leen tablas gold, con conexión DuckDB **read-only** y consultas parametrizadas:
-  `visitas_de_la_semana()`, `detalle_cliente(nombre)`, `como_vengo_este_mes()`, `precios_producto(producto)`.
+  `visitas_de_la_semana()`, `detalle_cliente(nombre)`, `como_vengo_este_mes()`, `precios_producto(producto)`, `clientes_perdidos()`.
+- `visitas_de_la_semana()` devuelve las 3 primeras visitas por `prioridad` (sin contar las buenas noticias) más la buena noticia: el mejor cliente en crecimiento, si hay.
+- `clientes_perdidos()` devuelve los clientes de la tabla `clientes_perdidos`, para mencionarlos aparte.
 - Cada tool valida sus parámetros y devuelve datos agregados, nunca filas crudas.
 - Molde: el MCP de Pokédex, como funciones propias **sin MCP**.
   - Lógica pura y testeable, separada de la capa que la expone al agente.
@@ -115,7 +123,13 @@ Cada etapa tiene un entregable y una definición de hecho. No está hecha hasta 
   - **Resultados de tools delimitados y marcados como datos** antes de pasarlos al modelo.
   - Un resultado con error se marca como error y el modelo no lo usa como dato.
   - El prompt de sistema separa la identidad de Mila de las reglas operativas.
-- **Hecho cuando:** desde consola, Mila responde las preguntas del prototipo con datos reales del pipeline y pasa los casos de ataque de `tests/ataques/`.
+- **Personalidad y charla:**
+  - Mila es cercana, con humor y voseo, pero siempre vuelve a las ventas.
+  - **Capa 1, respuestas fijas sin LLM:** saludos, gracias, "¿quién sos?" y "¿para qué me servís?". Se detectan por reglas simples. Cada caso tiene 2 o 3 variantes que rotan.
+  - **Capa 2, el agente:** si el mensaje es fuera de tema, responde en 2 frases como máximo, sin tools y con un tope de tokens bajo (`OFFTOPIC_MAX_TOKENS=80` en `.env`), con humor y volviendo al negocio.
+  - **Maltrato:** nunca devuelve el insulto ni se disculpa de más. La primera vez pone un límite amable. Si se repite, corta y ofrece retomar.
+  - **Tests en `tests/charla/`:** "¿quién sos?", "tengo hambre", un insulto, un insulto repetido y "gracias". Ninguno llama tools y los de capa 1 no llaman al LLM.
+- **Hecho cuando:** desde consola, Mila responde las preguntas del prototipo con datos reales del pipeline, pasa los casos de ataque de `tests/ataques/` y los de charla de `tests/charla/`.
 
 ### Etapa 5 · Telegram
 - Bot "Mila" con texto y audios. Allowlist de usuarios.
@@ -177,6 +191,7 @@ Mila va a recibir mensajes de cualquiera y Excels con texto arbitrario. Se dise�
 |---|---|
 | `MAX_TOOL_CALLS` | 3 |
 | `MAX_OUTPUT_TOKENS` | 600 |
+| `OFFTOPIC_MAX_TOKENS` | 80 |
 | `RATE_LIMIT_POR_MINUTO` | 10 |
 | `RATE_LIMIT_POR_DIA` | 200 |
 | `AUDIO_MAX_SEGUNDOS` | 120 |
@@ -234,7 +249,8 @@ Una etapa que toca al agente o al bot no está hecha si alguno de estos casos fa
 │   ├── agente/
 │   └── bot/
 ├── tests/
-│   └── ataques/
+│   ├── ataques/
+│   └── charla/
 └── docs/
     └── ideas.md
 ```
