@@ -1,0 +1,134 @@
+version: 2
+
+models:
+  - name: silver_parametros
+    description: Parámetros del negocio (config/parametros.yml). Una sola fila.
+    config:
+      parametros: "{{ var('parametros') }}"
+    columns:
+      - name: fecha_referencia
+        description: Fecha contra la que se calculan los días sin comprar.
+        data_tests: [not_null]
+
+  - name: silver_ventas_tipadas
+    description: >
+      Todas las filas de bronze con tipos y el motivo por el que no sirven. Sin motivo, la fila entra
+      a silver_ventas; con motivo, va a silver_rechazos.
+    columns:
+      - name: fecha
+        description: Fecha tipada (AAAA-MM-DD o DD/MM/AAAA). Nula si no se pudo leer.
+      - name: cliente
+        description: Nombre del cliente sin espacios de más (todavía sin unificar).
+      - name: producto
+        description: Producto sin espacios de más.
+      - name: cantidad
+        description: Cantidad tipada.
+      - name: monto
+        description: Monto tipado.
+      - name: motivo
+        description: Por qué la fila no sirve (puede juntar varios, separados por coma). Nulo si sirve.
+    data_tests:
+      - combinacion_unica: {arguments: {columnas: [_archivo_origen, _fila]}}
+
+  - name: silver_rechazos
+    description: Filas que no entran al análisis, con los valores tal como vinieron y el motivo.
+    columns:
+      - name: _archivo_origen
+        data_tests: [not_null]
+      - name: _fila
+        data_tests: [not_null]
+      - name: motivo
+        description: Por qué se rechazó la fila.
+        data_tests: [not_null]
+    data_tests:
+      - combinacion_unica: {arguments: {columnas: [_archivo_origen, _fila]}}
+
+  - name: silver_clientes_variantes
+    description: Cada forma en que aparece escrito un cliente y a qué cliente unificado apunta.
+    columns:
+      - name: variante
+        description: Nombre tal como aparece en las ventas (sin espacios de más).
+        data_tests: [unique, not_null]
+      - name: cliente_id
+        description: Identificador del cliente unificado (hash de la clave, estable entre corridas).
+        data_tests:
+          - not_null
+          - relationships: {arguments: {to: ref('silver_clientes'), field: cliente_id}}
+      - name: nombre_norm
+        description: Nombre normalizado (mayúsculas, sin acentos ni puntuación).
+      - name: rubro
+        description: Rubro separado del inicio del nombre, si lo había.
+      - name: clave
+        description: Lo que queda del nombre sin el rubro. Es lo que se compara.
+        data_tests: [not_null]
+      - name: metodo
+        description: "alias: lo resolvió un alias cargado a mano. regla: lo resolvieron las reglas."
+        data_tests:
+          - not_null
+          - accepted_values: {arguments: {values: [alias, regla]}}
+      - name: vetada
+        description: La clave aparece con rubros distintos y no se unió.
+        data_tests: [not_null]
+
+  - name: silver_clientes_revision
+    description: >
+      Pares de clientes que podrían ser el mismo y no se unieron solos. Se resuelven cargando un alias en
+      seeds/alias_clientes.csv.
+    columns:
+      - name: cliente_id_a
+        data_tests: [not_null]
+      - name: cliente_id_b
+        data_tests: [not_null]
+      - name: tipo
+        description: "rubros distintos: misma clave con rubros distintos. nombre parecido: claves similares."
+        data_tests:
+          - not_null
+          - accepted_values: {arguments: {values: [rubros distintos, nombre parecido]}}
+      - name: similitud
+        description: Similitud Jaro-Winkler entre las claves (0 a 1).
+        data_tests:
+          - rango: {arguments: {min: 0, max: 1}}
+    data_tests:
+      - combinacion_unica: {arguments: {columnas: [cliente_id_a, cliente_id_b]}}
+
+  - name: silver_clientes
+    description: Un cliente unificado por fila.
+    columns:
+      - name: cliente_id
+        data_tests: [unique, not_null]
+      - name: nombre
+        description: Nombre a mostrar (el alias, o la variante con más pedidos).
+        data_tests: [unique, not_null]
+      - name: variantes
+        description: Cantidad de formas distintas en que aparece escrito.
+        data_tests:
+          - rango: {arguments: {min: 1}}
+      - name: nombres_vistos
+        description: Todas las variantes, de la más usada a la menos usada.
+      - name: en_revision
+        description: El cliente tiene un par pendiente en silver_clientes_revision.
+        data_tests: [not_null]
+
+  - name: silver_ventas
+    description: Ventas válidas, sin duplicados y con el cliente unificado. Una fila por línea de venta.
+    columns:
+      - name: fecha
+        data_tests: [not_null]
+      - name: cliente_id
+        data_tests:
+          - not_null
+          - relationships: {arguments: {to: ref('silver_clientes'), field: cliente_id}}
+      - name: cliente
+        data_tests: [not_null]
+      - name: producto
+        data_tests: [not_null]
+      - name: cantidad
+        data_tests:
+          - not_null
+          - rango: {arguments: {min: 0.001}}
+      - name: monto
+        data_tests:
+          - not_null
+          - rango: {arguments: {min: 0}}
+    data_tests:
+      - combinacion_unica: {arguments: {columnas: [_archivo_origen, _fila]}}

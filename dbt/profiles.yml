@@ -1,0 +1,8 @@
+# Sin secretos: DuckDB es un archivo local. La ruta se puede cambiar con MILA_DUCKDB.
+mila:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: "{{ env_var('MILA_DUCKDB', '../data/mila.duckdb') }}"
+      threads: 1

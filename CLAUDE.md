@@ -68,11 +68,18 @@ Cada etapa tiene un entregable y una definición de hecho. No está hecha hasta 
 - **bronze:** carga cruda del landing, con fecha de ingesta y archivo de origen.
 - **silver:** tipos correctos, nombres de cliente normalizados, duplicados fuera, filas inválidas a una tabla de rechazos.
 - **gold:** `metricas_cliente` (frecuencia habitual, días sin comprar, variación de volumen), `visitas_semana` (lista ordenada con motivo), `resumen_mes`, `precios_producto`.
-- **Variación de volumen:** volumen = cantidad. Se mide en ventanas móviles de 8 semanas contra la fecha de referencia: las últimas 8 semanas contra las 8 anteriores. El monto queda para `resumen_mes`.
+- **Variación de volumen:** volumen = cantidad. Se mide en ventanas móviles de 8 semanas contra la fecha de referencia: la cantidad promedio por pedido de las últimas 8 semanas contra la de las 8 anteriores. Es por pedido para que no dependa de cuántos pedidos caen en cada ventana; comprar menos seguido lo mide el atraso. El monto queda para `resumen_mes`.
+- **Motivos de `visitas_semana`**, de más a menos urgente (un motivo por cliente; umbrales en `vars` de `dbt_project.yml`):
+  1. Dejó de comprar: días sin comprar ≥ 3 × frecuencia habitual.
+  2. Viene atrasado: ≥ 2 × frecuencia habitual.
+  3. Dejó de llevar productos: productos que estaban en al menos la mitad de sus 8 pedidos previos y faltan en los últimos 3.
+  4. Bajó el volumen: variación ≤ −30%.
+  5. Viene creciendo: variación ≥ +25%.
 - Tests de dbt: unicidad, no nulos, rangos válidos.
 - Convenciones (tomadas de entity360):
   - `dbt_project.yml` con materialización y tags por carpeta de capa y `require-dbt-version` fijado.
-  - Un yml por capa con descripción de cada columna y `sources.yml` para el landing.
+  - Un yml por capa con descripción de cada columna. El landing no es una tabla: lo lee el modelo Python `bronze_ventas` (pandas + openpyxl), así que no hay `sources.yml`.
+  - dbt se corre desde `dbt/` con `dbt build --profiles-dir .` (las rutas son relativas a esa carpeta).
   - `contract: enforced: true` en gold, con `data_type` y `not_null` por columna.
   - Tests genéricos propios `rango` y `combinacion_unica` en `dbt/tests/generic/` (sin dbt_utils).
   - La tabla de rechazos de silver lleva una columna `motivo`.

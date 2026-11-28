@@ -1,0 +1,32 @@
+version: 2
+
+seeds:
+  - name: alias_clientes
+    description: Alias cargados a mano por el dueño. Una variante de nombre apunta a su cliente canónico y gana sobre las reglas.
+    config:
+      column_types: {variante: varchar, cliente_canonico: varchar}
+    columns:
+      - name: variante
+        description: Cómo aparece escrito el cliente en el Excel.
+        data_tests: [unique, not_null]
+      - name: cliente_canonico
+        description: Nombre del cliente al que corresponde.
+        data_tests: [not_null]
+
+  - name: abreviaturas
+    description: Abreviaturas de rubro que se llevan a la palabra completa antes de comparar nombres.
+    config:
+      column_types: {abreviatura: varchar, palabra: varchar}
+    columns:
+      - name: abreviatura
+        data_tests: [unique, not_null]
+      - name: palabra
+        data_tests: [not_null]
+
+  - name: rubros
+    description: Rubros de comercio. Si el nombre empieza con uno, se separa y no forma parte de la clave del cliente.
+    config:
+      column_types: {rubro: varchar}
+    columns:
+      - name: rubro
+        data_tests: [unique, not_null]

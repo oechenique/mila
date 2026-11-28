@@ -1,0 +1,43 @@
+# Pipeline de Mila: landing → bronze → silver → gold (CLAUDE.md, Etapa 2).
+# Se corre desde esta carpeta: las rutas de abajo son relativas a dbt/.
+name: mila
+version: "1.0.0"
+profile: mila
+require-dbt-version: [">=1.12.0", "<1.13.0"]
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+
+vars:
+  landing_dir: ../data/landing
+  mapeo_columnas: ../config/mapeo_columnas.yml
+  parametros: ../config/parametros.yml
+  # Variación de volumen: últimas N semanas contra las N anteriores.
+  semanas_ventana: 8
+  # visitas_semana. Atraso = días sin comprar / frecuencia habitual.
+  atraso_dejo_de_comprar: 3
+  atraso_atrasado: 2
+  caida_volumen: -0.30
+  suba_volumen: 0.25
+  # Productos dejados: habituales en los pedidos previos que faltan en los últimos.
+  pedidos_recientes: 3
+  pedidos_previos: 8
+  # Unificación de clientes: similitud mínima para proponer un par a revisión.
+  similitud_revision: 0.90
+
+models:
+  mila:
+    +materialized: table
+    bronze:
+      +tags: ["bronze"]
+    silver:
+      +tags: ["silver"]
+    gold:
+      +tags: ["gold"]
+      +contract:
+        enforced: true
+
+seeds:
+  mila:
+    +tags: ["seed"]

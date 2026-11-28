@@ -1,0 +1,34 @@
+version: 2
+
+models:
+  - name: bronze_ventas
+    description: >
+      Carga cruda de los archivos .xlsx y .csv de data/landing/. Una fila por fila del archivo, todo como
+      texto y sin limpiar. Las columnas se renombran con config/mapeo_columnas.yml.
+    config:
+      landing_dir: "{{ var('landing_dir') }}"
+      mapeo_columnas: "{{ var('mapeo_columnas') }}"
+    columns:
+      - name: fecha
+        description: Fecha de la venta, tal como vino.
+      - name: cliente
+        description: Nombre del cliente, tal como vino.
+      - name: producto
+        description: Producto, tal como vino.
+      - name: cantidad
+        description: Cantidad, tal como vino.
+      - name: monto
+        description: Monto total de la línea, tal como vino.
+      - name: _archivo_origen
+        description: Nombre del archivo del landing.
+        data_tests: [not_null]
+      - name: _fila
+        description: Número de fila en el archivo (la 1 es el encabezado).
+        data_tests:
+          - not_null
+          - rango: {arguments: {min: 2}}
+      - name: _fecha_ingesta
+        description: Momento de la carga (UTC).
+        data_tests: [not_null]
+    data_tests:
+      - combinacion_unica: {arguments: {columnas: [_archivo_origen, _fila]}}

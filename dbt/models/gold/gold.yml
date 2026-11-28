@@ -1,0 +1,211 @@
+version: 2
+
+# Contratos enforced: dbt compara nombres y tipos de cada columna antes de crear la tabla.
+# Es lo único que leen las tools de Mila (Etapa 3).
+
+models:
+  - name: metricas_cliente
+    description: Una fila por cliente con su ritmo de compra y cómo viene su volumen, contra la fecha de referencia.
+    columns:
+      - name: cliente_id
+        data_type: varchar
+        constraints: [{type: not_null}]
+        data_tests: [unique]
+      - name: cliente
+        description: Nombre a mostrar.
+        data_type: varchar
+        constraints: [{type: not_null}]
+        data_tests: [unique]
+      - name: fecha_referencia
+        data_type: date
+        constraints: [{type: not_null}]
+      - name: primera_compra
+        data_type: date
+        constraints: [{type: not_null}]
+      - name: ultima_compra
+        data_type: date
+        constraints: [{type: not_null}]
+      - name: pedidos
+        description: Pedidos en el período (un pedido = un cliente en una fecha).
+        data_type: integer
+        constraints: [{type: not_null}]
+        data_tests:
+          - rango: {arguments: {min: 1}}
+      - name: frecuencia_habitual_dias
+        description: Mediana de días entre pedidos. Nula si hay un solo pedido.
+        data_type: double
+        data_tests:
+          - rango: {arguments: {min: 0}}
+      - name: dias_sin_comprar
+        description: Días desde la última compra hasta la fecha de referencia.
+        data_type: integer
+        constraints: [{type: not_null}]
+        data_tests:
+          - rango: {arguments: {min: 0}}
+      - name: atraso
+        description: Días sin comprar dividido la frecuencia habitual (1 = al día).
+        data_type: double
+        data_tests:
+          - rango: {arguments: {min: 0}}
+      - name: pedidos_ventana_actual
+        description: Pedidos en las últimas semanas (var semanas_ventana).
+        data_type: integer
+        constraints: [{type: not_null}]
+      - name: pedidos_ventana_previa
+        description: Pedidos en las semanas anteriores a esa ventana.
+        data_type: integer
+        constraints: [{type: not_null}]
+      - name: volumen_por_pedido_actual
+        description: Cantidad promedio por pedido en la ventana actual. Nula si no hubo pedidos.
+        data_type: decimal(18,3)
+        data_tests:
+          - rango: {arguments: {min: 0}}
+      - name: volumen_por_pedido_previo
+        description: Cantidad promedio por pedido en la ventana previa. Nula si no hubo pedidos.
+        data_type: decimal(18,3)
+        data_tests:
+          - rango: {arguments: {min: 0}}
+      - name: variacion_volumen
+        description: Volumen por pedido de la ventana actual contra la previa (-0,45 = bajó 45%). Nula si falta alguna.
+        data_type: double
+        data_tests:
+          - rango: {arguments: {min: -1}}
+      - name: ultimos_pedidos_en_baja
+        description: Cada uno de los últimos 3 pedidos fue más chico que el anterior.
+        data_type: boolean
+        constraints: [{type: not_null}]
+      - name: productos_dejados
+        description: Productos habituales que no aparecen en los últimos pedidos, separados por coma.
+        data_type: varchar
+
+  - name: visitas_semana
+    description: A quién visitar esta semana, en orden, con el motivo y los datos que lo explican.
+    columns:
+      - name: orden
+        data_type: integer
+        constraints: [{type: not_null}]
+        data_tests: [unique]
+      - name: cliente_id
+        data_type: varchar
+        constraints: [{type: not_null}]
+        data_tests:
+          - unique
+          - relationships: {arguments: {to: ref('metricas_cliente'), field: cliente_id}}
+      - name: cliente
+        data_type: varchar
+        constraints: [{type: not_null}]
+      - name: prioridad
+        data_type: integer
+        constraints: [{type: not_null}]
+        data_tests:
+          - rango: {arguments: {min: 1, max: 5}}
+      - name: motivo
+        data_type: varchar
+        constraints: [{type: not_null}]
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [Dejó de comprar, Viene atrasado, Dejó de llevar productos, Bajó el volumen, Viene creciendo]
+      - name: fecha_referencia
+        data_type: date
+        constraints: [{type: not_null}]
+      - name: ultima_compra
+        data_type: date
+        constraints: [{type: not_null}]
+      - name: dias_sin_comprar
+        data_type: integer
+        constraints: [{type: not_null}]
+      - name: frecuencia_habitual_dias
+        data_type: double
+      - name: variacion_volumen
+        data_type: double
+      - name: ultimos_pedidos_en_baja
+        data_type: boolean
+        constraints: [{type: not_null}]
+      - name: productos_dejados
+        data_type: varchar
+
+  - name: resumen_mes
+    description: Cómo viene cada mes calendario, en monto, pedidos y clientes.
+    columns:
+      - name: mes
+        description: Primer día del mes.
+        data_type: date
+        constraints: [{type: not_null}]
+        data_tests: [unique]
+      - name: monto_total
+        data_type: decimal(18,2)
+        constraints: [{type: not_null}]
+        data_tests:
+          - rango: {arguments: {min: 0}}
+      - name: cantidad_total
+        data_type: decimal(18,3)
+        constraints: [{type: not_null}]
+      - name: pedidos
+        data_type: integer
+        constraints: [{type: not_null}]
+        data_tests:
+          - rango: {arguments: {min: 1}}
+      - name: clientes_activos
+        data_type: integer
+        constraints: [{type: not_null}]
+        data_tests:
+          - rango: {arguments: {min: 1}}
+      - name: ticket_promedio
+        description: Monto promedio por pedido.
+        data_type: decimal(18,2)
+        constraints: [{type: not_null}]
+      - name: dias_con_datos
+        description: Días del mes cubiertos por los datos (hasta el día anterior a la fecha de referencia).
+        data_type: integer
+        constraints: [{type: not_null}]
+        data_tests:
+          - rango: {arguments: {min: 1, max: 31}}
+      - name: mes_completo
+        data_type: boolean
+        constraints: [{type: not_null}]
+      - name: es_mes_actual
+        description: Es el mes en curso según la fecha de referencia.
+        data_type: boolean
+        constraints: [{type: not_null}]
+      - name: variacion_monto_mes_anterior
+        description: Monto del mes contra el mes anterior completo.
+        data_type: double
+      - name: monto_mes_anterior_mismo_periodo
+        description: Monto del mes anterior en los mismos días del mes.
+        data_type: decimal(18,2)
+      - name: variacion_mismo_periodo
+        description: Monto del mes contra el mismo período del mes anterior.
+        data_type: double
+
+  - name: precios_producto
+    description: Precio unitario por producto y mes.
+    columns:
+      - name: producto
+        data_type: varchar
+        constraints: [{type: not_null}]
+      - name: mes
+        data_type: date
+        constraints: [{type: not_null}]
+      - name: precio_promedio
+        description: Monto total / cantidad total del mes.
+        data_type: decimal(18,2)
+        constraints: [{type: not_null}]
+        data_tests:
+          - rango: {arguments: {min: 0}}
+      - name: precio_minimo
+        data_type: decimal(18,2)
+        constraints: [{type: not_null}]
+      - name: precio_maximo
+        data_type: decimal(18,2)
+        constraints: [{type: not_null}]
+      - name: cantidad_total
+        data_type: decimal(18,3)
+        constraints: [{type: not_null}]
+      - name: lineas
+        data_type: integer
+        constraints: [{type: not_null}]
+      - name: variacion_precio_mes_anterior
+        data_type: double
+    data_tests:
+      - combinacion_unica: {arguments: {columnas: [producto, mes]}}
