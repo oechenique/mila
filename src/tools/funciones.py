@@ -125,12 +125,12 @@ def detalle_cliente(nombre: Any) -> dict:
 
 
 def como_vengo_este_mes(**extra: Any) -> dict:
-    """El mes en curso contra el anterior, en monto, pedidos y clientes."""
+    """El mes en curso contra el anterior, en monto, pedidos y clientes, y desde cuándo hay ventas."""
     validacion.sin_parametros(extra)
     actual = consultar("mes_actual")
     anterior = consultar("mes_anterior")
     return {
-        "fecha_referencia": _fecha_referencia(),
+        **periodo_de_ventas(),
         "mes_actual": _mes(actual[0] if actual else None),
         "mes_anterior": _mes(anterior[0] if anterior else None),
     }
@@ -155,6 +155,18 @@ def precios_producto(producto: Any) -> dict:
         for f in consultar("precios_producto", (elegido,))
     ]
     return {"encontrado": True, "coincidencias": [], "producto": elegido, "meses": meses}
+
+
+def periodo_de_ventas(**extra: Any) -> dict:
+    """Desde y hasta qué mes hay ventas cargadas. No es una tool del modelo: el agente lo suma al contexto."""
+    validacion.sin_parametros(extra)
+    periodo = consultar("periodo_ventas")[0]
+    return {
+        "fecha_referencia": _fecha_referencia(),
+        "ventas_desde": periodo["desde"].strftime("%Y-%m") if periodo["desde"] else None,
+        "ventas_hasta": periodo["hasta"].strftime("%Y-%m") if periodo["hasta"] else None,
+        "meses_con_ventas": periodo["meses"],
+    }
 
 
 def clientes_perdidos(**extra: Any) -> dict:

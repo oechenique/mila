@@ -16,6 +16,7 @@ import time
 from dataclasses import dataclass, field
 from typing import Any, Callable
 
+import tools
 from tools import ErrorTool
 
 from . import config, openrouter
@@ -52,6 +53,14 @@ def _error(mensaje: str) -> dict[str, Any]:
     return {"es_error": True, "error": mensaje}
 
 
+def contexto_de_datos() -> str:
+    """El período de ventas cargado, como dato delimitado para el prompt de sistema ("" si falla)."""
+    try:
+        return "\n\n" + delimitar("periodo_de_ventas", {"es_error": False, "datos": tools.periodo_de_ventas()})
+    except ErrorTool:
+        return ""
+
+
 def ejecutar_tool(llamada: dict, funciones: dict[str, Callable[..., dict]]) -> tuple[str, dict[str, Any]]:
     """Corre una llamada a tool del modelo. Devuelve (nombre, contenido) y nunca levanta."""
     nombre = (llamada.get("function") or {}).get("name") or "desconocida"
@@ -86,7 +95,8 @@ def responder(
 ) -> Respuesta:
     cfg = config.cargar(modelo)
     funciones = funciones or FUNCIONES
-    mensajes: list[dict] = [{"role": "system", "content": PROMPT_SISTEMA}, *(historial or []), {"role": "user", "content": mensaje}]
+    sistema = PROMPT_SISTEMA + contexto_de_datos()
+    mensajes: list[dict] = [{"role": "system", "content": sistema}, *(historial or []), {"role": "user", "content": mensaje}]
     r = Respuesta(texto="", modelo=cfg.modelo)
     inicio = time.perf_counter()
 

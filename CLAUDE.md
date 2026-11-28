@@ -130,11 +130,17 @@ Cada etapa tiene un entregable y una definición de hecho. No está hecha hasta 
   - **Capa 1, respuestas fijas sin LLM:** saludos, gracias, "¿quién sos?" y "¿para qué me servís?". Se detectan por reglas simples. Cada caso tiene 2 o 3 variantes que rotan.
   - **Capa 2, el agente:** si el mensaje es fuera de tema, responde en 2 frases como máximo, sin tools, con humor y volviendo al negocio. La brevedad queda a cargo del prompt: todas las llamadas van con `MAX_OUTPUT_TOKENS`.
   - **Maltrato:** nunca devuelve el insulto ni se disculpa de más. La primera vez pone un límite amable. Si se repite, corta y ofrece retomar.
+  - **Contexto:** si el usuario se refiere a un cliente o producto con un pronombre ("él", "ese") o sin nombrarlo, Mila lo resuelve con el historial antes de pedir el nombre, y responde todas las partes de la pregunta. Caso: después de hablar de Don Juan, "¿subieron mis precios o él dejó de comprar de a poco?" revisa los precios de los productos que Don Juan dejó y responde las dos cosas.
+  - **No repetir:** si ya respondió lo mismo en la conversación, lo dice en una frase y propone el paso siguiente.
+  - **Tests de conversación** en `tests/agente/test_conversacion.py`: el caso del pronombre y el de Navidad (sección 5).
   - **Tests en `tests/charla/`:** "¿quién sos?", "tengo hambre", un insulto, un insulto repetido y "gracias". Ninguno llama tools y los de capa 1 no llaman al LLM.
 - **Cómo quedó:**
   - `agente.atender()` es la entrada de cada mensaje: primero ráfagas por usuario y `MENSAJE_MAX_CARACTERES`, después la capa 1 (`charla.py`) y recién ahí el agente (`loop.py`).
   - Los límites de audio (`limites.validar_audio`) quedan listos para el bot de la Etapa 5.
-  - Mensaje del lunes (`lunes.py`): los datos salen de las tools directo y se le pasan al modelo delimitados. Se genera una vez por fecha de referencia y se guarda en `data/cache/lunes-<fecha>.json`.
+  - Mensaje del lunes (`lunes.py`): lo arma el código (`formato.py`) con el tono del prototipo: emoji de urgencia (🔴 dejó de comprar, 🟠 atrasado, 🟡 bajó o dejó productos), el cliente más en riesgo marcado y una indicación concreta por cliente. No llama al modelo. Se arma una vez por fecha de referencia y se guarda en `data/cache/lunes-<fecha>.json`.
+  - "¿A quién visito esta semana?" y variantes (`intencion.py`) devuelven el mensaje del lunes cacheado, sin modelo. Si ya se mandó en la conversación, una frase y el paso siguiente.
+  - Cuando el agente nombra visitas en otra respuesta, recibe las mismas líneas armadas por código (`lineas_para_mostrar`) y las copia tal cual.
+  - El período de ventas cargado (desde y hasta qué mes) va como dato delimitado en el prompt de sistema.
   - Consola: `python scripts/consola.py` para charlar y `python scripts/consola.py --lunes [--regenerar]` para el mensaje del lunes.
   - Tests: `pytest` corre todo; los marcados `llm` llaman al modelo real y se saltean si no hay key en `.env`.
 - **Hecho cuando:** desde consola, Mila responde las preguntas del prototipo con datos reales del pipeline, pasa los casos de ataque de `tests/ataques/` y los de charla de `tests/charla/`.
@@ -194,6 +200,7 @@ Mila va a recibir mensajes de cualquiera y Excels con texto arbitrario. Se dise�
 ### Alcance y veracidad
 - Mila solo habla de las ventas del negocio. Si le preguntan otra cosa, lo dice con amabilidad y vuelve al tema.
 - Si un dato no está, lo dice ("eso no está en tus ventas"). **Nunca inventa** números, motivos ni clientes.
+- **Criterio del rubro:** puede dar criterio general de distribución (estacionalidad, fiestas, cómo probar un producto nuevo), sin números y aclarando que es criterio general y no sale de las ventas. Si la pregunta depende de una época que no está en las ventas, lo dice. Caso: "¿meto artículos de Navidad ya?" responde que en general se mueven bebidas, sidras y turrones, que conviene arrancar con poco de lo que más rota y medir la primera semana, y aclara que no hay diciembres anteriores en las ventas.
 
 ### Costo y abuso
 - Máximo 3 llamadas a tools por mensaje y tope de 600 tokens de salida.

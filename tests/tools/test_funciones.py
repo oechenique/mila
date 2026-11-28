@@ -75,6 +75,7 @@ def test_como_vengo_este_mes():
     assert r["mes_actual"]["dias_con_datos"] == 29
     assert r["mes_actual"]["mes_completo"] is False
     assert r["mes_anterior"]["mes"] == "2026-10"
+    assert (r["ventas_desde"], r["ventas_hasta"], r["meses_con_ventas"]) == ("2026-06", "2026-11", 6)
     assert isinstance(r["mes_actual"]["variacion_vs_mismos_dias_mes_anterior_pct"], int)
 
 

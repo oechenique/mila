@@ -5,6 +5,7 @@ from .funciones import (
     clientes_perdidos,
     como_vengo_este_mes,
     detalle_cliente,
+    periodo_de_ventas,
     precios_producto,
     visitas_de_la_semana,
 )
@@ -16,6 +17,7 @@ __all__ = [
     "clientes_perdidos",
     "como_vengo_este_mes",
     "detalle_cliente",
+    "periodo_de_ventas",
     "precios_producto",
     "visitas_de_la_semana",
 ]

@@ -37,7 +37,8 @@ DEFINICIONES: list[dict] = [
     ),
     _tool(
         "como_vengo_este_mes",
-        "Cómo viene el mes en curso contra el anterior: monto, pedidos, clientes activos y ticket promedio.",
+        "Cómo viene el mes en curso contra el anterior (monto, pedidos, clientes activos y ticket promedio) "
+        "y desde qué mes hay ventas cargadas.",
         _SIN_PARAMETROS,
     ),
     _tool(

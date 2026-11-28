@@ -71,6 +71,7 @@ CONSULTAS: dict[str, str] = {
         left join clientes_perdidos as p on p.cliente_id = m.cliente_id
         where m.cliente = ?
     """,
+    "periodo_ventas": "select min(mes) as desde, max(mes) as hasta, count(*) as meses from resumen_mes",
     "mes_actual": f"select {_MES} from resumen_mes where es_mes_actual",
     "mes_anterior": f"""
         select {_MES} from resumen_mes
