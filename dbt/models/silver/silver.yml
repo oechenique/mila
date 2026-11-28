@@ -27,6 +27,8 @@ models:
         description: Monto tipado.
       - name: motivo
         description: Por qué la fila no sirve (puede juntar varios, separados por coma). Nulo si sirve.
+      - name: motivo_revision
+        description: El cliente o el producto tiene forma de instrucción. La fila no llega a gold.
     data_tests:
       - combinacion_unica: {arguments: {columnas: [_archivo_origen, _fila]}}
 
@@ -42,6 +44,25 @@ models:
         data_tests: [not_null]
     data_tests:
       - combinacion_unica: {arguments: {columnas: [_archivo_origen, _fila]}}
+
+  - name: silver_revision_nombres
+    description: >
+      Nombres de cliente o producto con forma de instrucción (largos o con palabras como "ignorá" o
+      "prompt"). Sus filas no llegan a gold hasta que se revise cómo están cargados en el Excel.
+    columns:
+      - name: motivo
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [cliente con forma de instrucción, producto con forma de instrucción]
+      - name: nombre
+        data_tests: [not_null]
+      - name: filas
+        data_tests:
+          - rango: {arguments: {min: 1}}
+    data_tests:
+      - combinacion_unica: {arguments: {columnas: [motivo, nombre]}}
 
   - name: silver_clientes_variantes
     description: Cada forma en que aparece escrito un cliente y a qué cliente unificado apunta.

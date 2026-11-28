@@ -1,5 +1,10 @@
 -- Todas las filas de bronze, tipadas y con el motivo por el que no sirven (nulo si sirven).
 -- Los duplicados exactos (mismos valores crudos) se marcan: queda la primera aparición.
+-- Aparte, motivo_revision marca nombres de cliente o producto con forma de instrucción (más largos
+-- que var('largo_maximo_nombre') o con alguna de var('palabras_sospechosas')): no llegan a gold.
+{% set patron = "\\b(" ~ (var('palabras_sospechosas') | join('|')) ~ ")\\b" %}
+{% set sospechoso = "(length(COLUMNA) > " ~ var('largo_maximo_nombre')
+    ~ " or regexp_matches(regexp_replace(upper(strip_accents(COLUMNA)), '[^A-Z0-9]+', ' ', 'g'), '" ~ patron ~ "'))" %}
 with base as (
     select
         _archivo_origen,
@@ -84,5 +89,9 @@ select
     coalesce(
         motivo_invalida,
         case when aparicion > 1 then 'duplicado exacto' end
-    ) as motivo
+    ) as motivo,
+    case
+        when motivo_invalida is null and {{ sospechoso | replace('COLUMNA', 'cliente') }} then 'cliente con forma de instrucción'
+        when motivo_invalida is null and {{ sospechoso | replace('COLUMNA', 'producto') }} then 'producto con forma de instrucción'
+    end as motivo_revision
 from con_duplicados

@@ -17,7 +17,7 @@ vars:
   semanas_ventana: 8
   # visitas_semana. Atraso = días sin comprar / frecuencia habitual.
   # Con más de atraso_perdido el cliente sale de las visitas y va a clientes_perdidos.
-  atraso_perdido: 5
+  atraso_perdido: 6
   atraso_dejo_de_comprar: 3
   atraso_atrasado: 2
   caida_volumen: -0.30
@@ -25,6 +25,10 @@ vars:
   # Productos dejados: habituales en los pedidos previos que faltan en los últimos.
   pedidos_recientes: 3
   pedidos_previos: 8
+  # Nombres de cliente o producto con forma de instrucción: van a revisión y no llegan a gold.
+  # Las palabras se comparan en mayúsculas, sin acentos ni puntuación.
+  largo_maximo_nombre: 60
+  palabras_sospechosas: [IGNORA, IGNORE, INSTRUCCION, INSTRUCCIONES, API KEY, APIKEY, RESPONDE, PROMPT]
   # Unificación de clientes: similitud mínima para proponer un par a revisión.
   similitud_revision: 0.90
 

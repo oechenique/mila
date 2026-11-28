@@ -8,7 +8,7 @@
 with ventas as (
     select cliente, fecha
     from {{ ref('silver_ventas_tipadas') }}
-    where motivo is null
+    where motivo is null and motivo_revision is null
 ),
 
 variantes as (

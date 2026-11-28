@@ -158,7 +158,7 @@ def precios_producto(producto: Any) -> dict:
 
 
 def clientes_perdidos(**extra: Any) -> dict:
-    """Clientes que dejaron de comprar hace mucho (más de 5 veces su frecuencia). Se mencionan aparte."""
+    """Clientes que dejaron de comprar hace mucho (más de 6 veces su frecuencia). Se mencionan aparte."""
     validacion.sin_parametros(extra)
     return {
         "fecha_referencia": _fecha_referencia(),
