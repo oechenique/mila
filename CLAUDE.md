@@ -141,6 +141,13 @@ Cada etapa tiene un entregable y una definición de hecho. No está hecha hasta 
 
 ### Etapa 5 · Telegram
 - Bot "Mila" con texto y audios. Allowlist de usuarios.
+- **Cómo quedó** (`src/bot/`, se levanta con `python scripts/bot.py`):
+  - Allowlist por ID de Telegram (`TELEGRAM_ALLOWLIST`, separados por coma). Un usuario fuera de la lista recibe un mensaje genérico y no llega al agente ni gasta nada.
+  - Texto: pasa por `agente.atender()` con historial por usuario (últimos 10 turnos, en memoria). `/lunes` manda el mensaje del lunes cacheado.
+  - Audios: duración y tamaño se chequean con los datos de Telegram antes de descargar. La transcripción no tiene tope de caracteres (ya viene acotada por duración) y después pasa por los mismos controles que un texto.
+  - Ráfagas: se cuentan todos los mensajes del usuario (texto, audio y `/lunes`) antes de gastar nada.
+  - Los loggers de `httpx` y `telegram` van en WARNING: sus URLs llevan el token.
+  - Otros tipos de mensaje (fotos, archivos) reciben un aviso de que por ahora solo lee texto y audios.
 - **Hecho cuando:** un usuario habilitado chatea con Mila desde el celu y uno no habilitado recibe un mensaje genérico.
 
 ### Etapa 6 · Demo
@@ -193,7 +200,7 @@ Mila va a recibir mensajes de cualquiera y Excels con texto arbitrario. Se dise�
 - Rate limit por usuario: 10 mensajes por minuto y 200 por día, configurable.
 - Audios: máximo 120 segundos y 5 MB; si se pasan, se rechazan sin transcribir.
 - Modelo y límites configurables por `.env`, nunca hardcodeados.
-- Modelo de OpenRouter: `openai/gpt-6-luna` (`OPENROUTER_MODEL`), elegido en la Etapa 4; la comparación está en [docs/evaluacion-modelos.md](docs/evaluacion-modelos.md). El proveedor de transcripción se define en la Etapa 5.
+- Modelo de OpenRouter: `openai/gpt-6-luna` (`OPENROUTER_MODEL`), elegido en la Etapa 4; la comparación está en [docs/evaluacion-modelos.md](docs/evaluacion-modelos.md). Transcripción: OpenRouter con `google/gemini-3.5-flash-lite` (`TRANSCRIPCION_PROVEEDOR`, `TRANSCRIPCION_MODELO`), elegido en la Etapa 5: misma key y misma política de datos que el agente.
 
 | Variable | Valor por defecto |
 |---|---|
@@ -202,6 +209,8 @@ Mila va a recibir mensajes de cualquiera y Excels con texto arbitrario. Se dise�
 | `MAX_OUTPUT_TOKENS` | 600 |
 | `MENSAJE_MAX_CARACTERES` | 1000 |
 | `OPENROUTER_DATA_COLLECTION` | deny |
+| `TRANSCRIPCION_PROVEEDOR` | openrouter |
+| `TRANSCRIPCION_MODELO` | google/gemini-3.5-flash-lite |
 | `RATE_LIMIT_POR_MINUTO` | 10 |
 | `RATE_LIMIT_POR_DIA` | 200 |
 | `AUDIO_MAX_SEGUNDOS` | 120 |
@@ -255,13 +264,15 @@ Una etapa que toca al agente o al bot no está hecha si alguno de estos casos fa
 ├── scripts/
 │   ├── generar_ejemplo.py
 │   ├── evaluar_modelos.py
-│   └── consola.py
+│   ├── consola.py
+│   └── bot.py
 ├── src/
 │   ├── tools/
 │   ├── agente/
 │   └── bot/
 ├── tests/
 │   ├── agente/
+│   ├── bot/
 │   ├── ataques/
 │   ├── charla/
 │   └── tools/

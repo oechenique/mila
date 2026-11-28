@@ -26,25 +26,9 @@ class ErrorLLM(Exception):
         self.estado = estado
 
 
-def completar(
-    *,
-    api_key: str,
-    modelo: str,
-    mensajes: list[dict],
-    tools: list[dict],
-    tool_choice: str,
-    max_tokens: int,
-    data_collection: str,
-) -> dict[str, Any]:
-    cuerpo = {
-        "model": modelo,
-        "messages": mensajes,
-        "tools": tools,
-        "tool_choice": tool_choice,
-        "max_tokens": max_tokens,
-        "usage": {"include": True},
-        "provider": {"data_collection": data_collection},
-    }
+def enviar(api_key: str, cuerpo: dict[str, Any]) -> dict[str, Any]:
+    """Manda un pedido de chat completions tal cual. Errores genéricos; el log guarda solo el estado."""
+    modelo = cuerpo.get("model")
     pedido = urllib.request.Request(
         URL,
         data=json.dumps(cuerpo).encode("utf-8"),
@@ -66,3 +50,24 @@ def completar(
         log.warning("llm modelo=%s estado=%s", modelo, estado)
         raise ErrorLLM(estado if isinstance(estado, int) else 0)
     return datos
+
+
+def completar(
+    *,
+    api_key: str,
+    modelo: str,
+    mensajes: list[dict],
+    tools: list[dict],
+    tool_choice: str,
+    max_tokens: int,
+    data_collection: str,
+) -> dict[str, Any]:
+    return enviar(api_key, {
+        "model": modelo,
+        "messages": mensajes,
+        "tools": tools,
+        "tool_choice": tool_choice,
+        "max_tokens": max_tokens,
+        "usage": {"include": True},
+        "provider": {"data_collection": data_collection},
+    })

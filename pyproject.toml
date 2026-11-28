@@ -16,6 +16,7 @@ dependencies = [
     "duckdb==2.0.1",
     "dbt-core==1.12.7",
     "dbt-duckdb==1.11.1",
+    "python-telegram-bot==22.8",
 ]
 
 [project.optional-dependencies]

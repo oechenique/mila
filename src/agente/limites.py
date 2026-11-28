@@ -40,11 +40,12 @@ def cargar() -> Limites:
     )
 
 
-def validar_mensaje(texto: str, limites: Limites) -> str | None:
-    """Devuelve el motivo del rechazo, o None si el mensaje se puede procesar."""
+def validar_mensaje(texto: str, limites: Limites, *, sin_tope: bool = False) -> str | None:
+    """Devuelve el motivo del rechazo, o None si el mensaje se puede procesar.
+    sin_tope=True saltea el largo máximo (para audios transcriptos, acotados por duración)."""
     if not isinstance(texto, str) or not texto.strip():
         return "No me llegó ningún texto. ¿Qué querés saber de tus ventas?"
-    if len(texto) > limites.mensaje_max_caracteres:
+    if not sin_tope and len(texto) > limites.mensaje_max_caracteres:
         return (f"Tu mensaje es muy largo: mandame hasta {limites.mensaje_max_caracteres} caracteres "
                 "y lo vemos.")
     return None

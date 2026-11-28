@@ -6,6 +6,8 @@ from typing import Any, Callable
 
 import tools
 
+from . import formato
+
 _SIN_PARAMETROS = {"type": "object", "properties": {}, "additionalProperties": False}
 
 
@@ -50,8 +52,15 @@ DEFINICIONES: list[dict] = [
     ),
 ]
 
+
+def visitas_de_la_semana(**extra: Any) -> dict[str, Any]:
+    """Las visitas de la tool más las líneas ya armadas con el tono de Mila, para copiarlas tal cual."""
+    visitas = tools.visitas_de_la_semana(**extra)
+    return {**visitas, "lineas_para_mostrar": formato.lineas_visitas(visitas)}
+
+
 FUNCIONES: dict[str, Callable[..., dict[str, Any]]] = {
-    "visitas_de_la_semana": tools.visitas_de_la_semana,
+    "visitas_de_la_semana": visitas_de_la_semana,
     "detalle_cliente": tools.detalle_cliente,
     "como_vengo_este_mes": tools.como_vengo_este_mes,
     "precios_producto": tools.precios_producto,
