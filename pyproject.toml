@@ -25,5 +25,6 @@ dev = ["pytest==9.2.0"]
 packages = []
 
 [tool.pytest.ini_options]
-pythonpath = ["src"]
+pythonpath = ["src", "tests"]
 testpaths = ["tests"]
+markers = ["llm: llama al modelo real de OpenRouter (necesita OPENROUTER_API_KEY en .env)"]

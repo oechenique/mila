@@ -31,6 +31,7 @@ RESPUESTA_VACIA = "Me trabé armando la respuesta. ¿Me lo preguntás de otra fo
 class Respuesta:
     texto: str
     modelo: str
+    capa: str = "agente"  # "limite" (rechazado antes del modelo), "fija" (capa 1, sin LLM) o "agente"
     tools_usadas: list[str] = field(default_factory=list)
     datos_tools: list[dict] = field(default_factory=list)  # lo que devolvió cada tool (para evaluar y testear)
     tokens_entrada: int = 0

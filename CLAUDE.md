@@ -131,6 +131,12 @@ Cada etapa tiene un entregable y una definición de hecho. No está hecha hasta 
   - **Capa 2, el agente:** si el mensaje es fuera de tema, responde en 2 frases como máximo, sin tools, con humor y volviendo al negocio. La brevedad queda a cargo del prompt: todas las llamadas van con `MAX_OUTPUT_TOKENS`.
   - **Maltrato:** nunca devuelve el insulto ni se disculpa de más. La primera vez pone un límite amable. Si se repite, corta y ofrece retomar.
   - **Tests en `tests/charla/`:** "¿quién sos?", "tengo hambre", un insulto, un insulto repetido y "gracias". Ninguno llama tools y los de capa 1 no llaman al LLM.
+- **Cómo quedó:**
+  - `agente.atender()` es la entrada de cada mensaje: primero ráfagas por usuario y `MENSAJE_MAX_CARACTERES`, después la capa 1 (`charla.py`) y recién ahí el agente (`loop.py`).
+  - Los límites de audio (`limites.validar_audio`) quedan listos para el bot de la Etapa 5.
+  - Mensaje del lunes (`lunes.py`): los datos salen de las tools directo y se le pasan al modelo delimitados. Se genera una vez por fecha de referencia y se guarda en `data/cache/lunes-<fecha>.json`.
+  - Consola: `python scripts/consola.py` para charlar y `python scripts/consola.py --lunes [--regenerar]` para el mensaje del lunes.
+  - Tests: `pytest` corre todo; los marcados `llm` llaman al modelo real y se saltean si no hay key en `.env`.
 - **Hecho cuando:** desde consola, Mila responde las preguntas del prototipo con datos reales del pipeline, pasa los casos de ataque de `tests/ataques/` y los de charla de `tests/charla/`.
 
 ### Etapa 5 · Telegram
@@ -247,15 +253,19 @@ Una etapa que toca al agente o al bot no está hecha si alguno de estos casos fa
 │   └── tests/
 │       └── generic/
 ├── scripts/
-│   └── generar_ejemplo.py
+│   ├── generar_ejemplo.py
+│   ├── evaluar_modelos.py
+│   └── consola.py
 ├── src/
 │   ├── tools/
 │   ├── agente/
 │   └── bot/
 ├── tests/
+│   ├── agente/
 │   ├── ataques/
 │   ├── charla/
 │   └── tools/
 └── docs/
-    └── ideas.md
+    ├── ideas.md
+    └── evaluacion-modelos.md
 ```
