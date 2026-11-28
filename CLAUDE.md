@@ -104,6 +104,7 @@ Cada etapa tiene un entregable y una definición de hecho. No está hecha hasta 
   `visitas_de_la_semana()`, `detalle_cliente(nombre)`, `como_vengo_este_mes()`, `precios_producto(producto)`, `clientes_perdidos()`.
 - `visitas_de_la_semana()` devuelve las 3 primeras visitas por `prioridad` (sin contar las buenas noticias) más la buena noticia: el mejor cliente en crecimiento, si hay.
 - `clientes_perdidos()` devuelve los clientes de la tabla `clientes_perdidos`, para mencionarlos aparte.
+- Tests en `tests/tools/` (pytest, extra `dev`): corren contra la base que deja `dbt build` con los datos de ejemplo. Se corren con `pytest` desde la raíz.
 - Cada tool valida sus parámetros y devuelve datos agregados, nunca filas crudas.
 - Molde: el MCP de Pokédex, como funciones propias **sin MCP**.
   - Lógica pura y testeable, separada de la capa que la expone al agente.
@@ -250,7 +251,8 @@ Una etapa que toca al agente o al bot no está hecha si alguno de estos casos fa
 │   └── bot/
 ├── tests/
 │   ├── ataques/
-│   └── charla/
+│   ├── charla/
+│   └── tools/
 └── docs/
     └── ideas.md
 ```
