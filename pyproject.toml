@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools==75.6.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mila"
+version = "0.0.1"
+description = "Aliada comercial por chat para dueños de distribuidoras chicas."
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+# Las dependencias se agregan en la etapa que las necesita, con versión fijada.
+dependencies = [
+    "pandas==3.1.1",
+    "openpyxl==3.1.5",
+    "PyYAML==6.0.4",
+]
+
+[tool.setuptools]
+packages = []

@@ -1,0 +1,3 @@
+# Fecha contra la que se calculan los "días sin comprar". Es un lunes.
+# Los datos de ejemplo llegan hasta el día anterior.
+fecha_referencia: 2026-11-30

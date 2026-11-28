@@ -1,0 +1,8 @@
+# Mapeo entre el esquema de Mila y las columnas de tu Excel.
+# A la izquierda, el nombre que usa Mila (no se cambia).
+# A la derecha, cómo se llama esa columna en tu archivo.
+fecha: Fecha
+cliente: Cliente
+producto: Producto
+cantidad: Cantidad
+monto: Monto
