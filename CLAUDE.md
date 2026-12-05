@@ -192,6 +192,7 @@ Cada etapa tiene un entregable y una definición de hecho. No está hecha hasta 
   - **Conexión de n8n a Postgres:** se verifica al arrancar el Bloque 2. Antes de crear tablas se presentan las dos opciones: (a) Supabase propio con usuario de permisos mínimos o (b) tools como funciones SQL fijas (RPC) llamadas con un rol acotado.
   - **`mila-web`:** lo crea el dueño del repo desde Lovable al conectar GitHub. El Bloque 1 arranca cuando avisa que existe.
   - **Fuera de alcance en la web:** audios y edición de alias por el usuario.
+  - **`OPENROUTER_DATA_COLLECTION=deny` es requisito del Bloque 3:** el workflow de chat de n8n tiene que mandarlo en cada llamada a OpenRouter, porque la landing promete que los proveedores de IA no guardan los mensajes para entrenar modelos. El Bloque 3 no está hecho sin un test que lo verifique.
 - **Hecho cuando:** se cumplen los criterios del spec y los tests de seguridad del pedido, con el link publicado.
 
 ### Fuera de alcance (no implementar)
