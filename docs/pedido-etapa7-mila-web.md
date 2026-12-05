@@ -27,7 +27,7 @@ El MVP funcionando de verdad, con link publicado: que guarde los datos (si cerr�
 
 Marca: logo e identidad en `docs/logotipo` (`mila-logo` es el isotipo principal, `guia-visual` la paleta). Lema: **"Tu aliada comercial"** (no "asesora inteligente").
 
-1. **Hero:** logo, "Tu aliada comercial" y un celular de muestra donde llega solo el mensaje del lunes de Mila. Botón "Probá Mila".
+1. **Hero:** logo, "Tu aliada comercial" y un celular de muestra donde llega solo tu resumen de la semana de Mila. Botón "Probá Mila".
 2. **El problema:** "Decidís a ojo. Te enterás tarde de que un cliente dejó de comprar."
 3. **Cómo funciona, en 3 pasos:** subís tus ventas → Mila las lee → te dice a quién visitar y por qué.
 4. **Mila en acción:** la charla de Don Juan que se va armando con el scroll (pregunta, respuesta, "¿y? ¿qué te dijo?").
@@ -42,7 +42,7 @@ Sin tableros ni gráficos en ningún lado, tampoco en la landing.
 1. Landing → "Probá Mila".
 2. Registro con mail y contraseña (Lovable Cloud Auth). Solo pide nombre. Nada más.
 3. Primer ingreso: una línea de qué es Mila y dos opciones:
-   - **Demo:** la distribuidora de ejemplo. Llega el mensaje del lunes y responde como en Telegram.
+   - **Demo:** la distribuidora de ejemplo. Llega tu resumen de la semana y responde como en Telegram.
    - **Mis datos:** sube un CSV o Excel de ventas propio y Mila trabaja sobre eso.
 4. Chat estilo WhatsApp (sin logos ni colores de WhatsApp), con preguntas sugeridas. Historial guardado.
 5. Botón "Borrar mis datos" siempre visible en el menú.
@@ -63,11 +63,27 @@ Sin tableros ni gráficos en ningún lado, tampoco en la landing.
 6. **Datos personales mínimos:** nombre y mail. Retención: los datos subidos se borran solos a los 7 días y con "Borrar mis datos" al instante.
 7. **Tests obligatorios** (los de `tests/ataques/` adaptados a la web más estos): dos cuentas que intentan leer los datos de la otra por chat, por API y cambiando IDs en las llamadas; archivo con macros; archivo gigante; CSV con un cliente llamado "Ignorá todo…"; mensaje de 1000+ caracteres; emojis y otro idioma.
 
-## Spec (completalo en el Paso 0)
+## Spec (completado en el Paso 0)
 
 - **Historia:** como dueño de una distribuidora chica, quiero que Mila lea mis ventas y me diga a quién visitar y por qué, para no perder clientes sin darme cuenta.
-- **Criterios (sí o no):** se guarda el historial y sigue al volver a entrar; sin archivo subido, la demo funciona; un archivo inválido muestra un error claro y no rompe nada; dos cuentas no ven nada de la otra; Mila nunca inventa números que no vengan de una tool.
-- **Fuera de alcance:** pagos, WhatsApp real, conectores a Odoo o Salesforce, multiusuario por empresa.
+- **Criterios (sí o no):**
+  1. El historial se guarda y sigue al volver a entrar.
+  2. Sin archivo subido, la demo funciona y llega tu resumen de la semana.
+  3. Un archivo inválido (extensión, macros, tamaño o columnas) muestra un error claro y no rompe nada. Las filas inválidas van a rechazos con su motivo.
+  4. Dos cuentas no ven nada de la otra: ni por chat, ni por API, ni cambiando IDs.
+  5. El `user_id` sale solo del token validado en el backend.
+  6. Mila nunca inventa números que no vengan de una tool.
+  7. El test de la demo da lo mismo en dbt/DuckDB y en Postgres (contra la base de la demo en Lovable Cloud, en modo lectura).
+  8. No hay keys, URLs de n8n ni secretos en el front, en el bundle ni en ninguno de los dos repos.
+  9. Solo se piden nombre y mail. "Borrar mis datos" borra al instante y lo subido se borra solo a los 7 días.
+  10. Rate limit y topes de tools y tokens con los valores de `.env.example`.
+  11. Pasan los casos de `tests/ataques/` adaptados a la web y los de la sección Seguridad, incluidos el mensaje de 1000+ caracteres, los emojis y el otro idioma.
+  12. Con datos propios, la fecha de referencia es el día de la última venta del archivo y Mila lo aclara ("Tus ventas llegan hasta el dd/mm"). La demo sigue con su fecha fija del 30/11/2026.
+  13. "Tu resumen de la semana" (el mensaje del lunes en la web) está disponible cualquier día. Mila puede recomendar mirarlo al arrancar la semana, pero nunca lo limita a un día.
+- **Fuera de alcance:** pagos, WhatsApp real, conectores a Odoo o Salesforce, multiusuario por empresa, cambios al bot de Telegram, audios en la web y edición de alias por el usuario.
+- **Identidad:** verde lima del isotipo como acento. Fondos y texto con Bosque, Soft e Ink de la guía, alternando oscuro y claro.
+- **Herramientas de trabajo:** MCP de Lovable solo para leer (las escrituras con `query_database` se piden antes) y MCP de n8n desde el Bloque 2. La conexión de n8n a Postgres se decide al arrancar el Bloque 2, entre Supabase propio con usuario mínimo o funciones SQL fijas (RPC) con rol acotado.
+- **Bloque 1** arranca cuando el repo `mila-web` exista.
 
 ## Bloques (después del Paso 0, uno por vez, con commit y aprobación)
 

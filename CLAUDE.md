@@ -179,7 +179,19 @@ Cada etapa tiene un entregable y una definición de hecho. No está hecha hasta 
 - Las cuentas siguen en el código: la lógica de gold se replica en SQL de Postgres por usuario.
 - **El test de la demo corre contra los dos motores:** dbt/DuckDB y Postgres. Si dan distinto, falla.
 - El chequeo de secretos antes de cada push cubre los dos repos: este y `mila-web`.
-- Orden: Paso 0 (investigación, sin construir nada) y después los bloques del pedido, uno por vez, con commit y aprobación.
+- Orden: Paso 0 (investigación, sin construir nada) y después los bloques del pedido, uno por vez, con commit y aprobación. El spec completo está en el pedido.
+- **Decisiones del Paso 0:**
+  - **Fecha de referencia con datos propios:** el día de la última venta del archivo. Mila lo aclara ("Tus ventas llegan hasta el dd/mm"). La demo sigue con su fecha fija del 30/11/2026.
+  - **"Tu resumen de la semana":** en la web, el mensaje del lunes se llama así y está disponible cualquier día, porque el dueño de una pyme no tiene horario. Mila puede recomendar mirarlo al arrancar la semana, pero nunca lo limita a un día.
+  - **Test de los dos motores:** corre contra la base de la demo en Lovable Cloud, en modo lectura. Sin Postgres local. El SQL de gold para Postgres va en `n8n/sql/`.
+  - **Identidad:** el verde lima del isotipo (`mila-logo`) como acento. Fondos y texto con Bosque `#0B2F26`, Soft `#E7F4EC` e Ink `#172D27`, alternando oscuro y claro. Lema "Tu aliada comercial", aunque la guía visual diga otra cosa.
+  - **Landing:** una idea por pantalla, con el celular de Mila como objeto central y las burbujas del chat entrando con el scroll. Título sans grueso y grande, mucho aire. Sin tableros ni gráficos.
+  - **MCP de Lovable:** solo para leer (código, base, logs) y verificar RLS. Cualquier `query_database` que escriba se le pide antes al dueño del repo. No se usa `send_message`: el front va por GitHub para no gastar créditos.
+  - **MCP de n8n:** se habilita al llegar al Bloque 2, exponiendo solo los workflows de Mila. Los workflows se exportan como JSON a `n8n/`, que es la fuente de verdad.
+  - **OAuth de los dos MCP:** lo hace el dueño del repo.
+  - **Conexión de n8n a Postgres:** se verifica al arrancar el Bloque 2. Antes de crear tablas se presentan las dos opciones: (a) Supabase propio con usuario de permisos mínimos o (b) tools como funciones SQL fijas (RPC) llamadas con un rol acotado.
+  - **`mila-web`:** lo crea el dueño del repo desde Lovable al conectar GitHub. El Bloque 1 arranca cuando avisa que existe.
+  - **Fuera de alcance en la web:** audios y edición de alias por el usuario.
 - **Hecho cuando:** se cumplen los criterios del spec y los tests de seguridad del pedido, con el link publicado.
 
 ### Fuera de alcance (no implementar)
