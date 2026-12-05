@@ -82,7 +82,7 @@ Sin tableros ni gráficos en ningún lado, tampoco en la landing.
   13. "Tu resumen de la semana" (el mensaje del lunes en la web) está disponible cualquier día. Mila puede recomendar mirarlo al arrancar la semana, pero nunca lo limita a un día.
 - **Fuera de alcance:** pagos, WhatsApp real, conectores a Odoo o Salesforce, multiusuario por empresa, cambios al bot de Telegram, audios en la web y edición de alias por el usuario.
 - **Identidad:** verde lima del isotipo como acento. Fondos y texto con Bosque, Soft e Ink de la guía, alternando oscuro y claro.
-- **Herramientas de trabajo:** MCP de Lovable solo para leer (las escrituras con `query_database` se piden antes) y MCP de n8n desde el Bloque 2. La conexión de n8n a Postgres se decide al arrancar el Bloque 2, entre Supabase propio con usuario mínimo o funciones SQL fijas (RPC) con rol acotado.
+- **Herramientas de trabajo:** MCP de Lovable solo para leer (las escrituras con `query_database` se piden antes) y MCP de n8n desde el Bloque 2. n8n no entra directo a Postgres: llama a funciones SQL fijas por la API de datos de Lovable Cloud con el token del usuario, y el `user_id` sale de `auth.uid()` (decidido en el Bloque 2, detalle en CLAUDE.md). Esto reemplaza el punto 4 de Seguridad.
 - **Bloque 1** arranca cuando el repo `mila-web` exista.
 
 ## Bloques (después del Paso 0, uno por vez, con commit y aprobación)
@@ -90,5 +90,5 @@ Sin tableros ni gráficos en ningún lado, tampoco en la landing.
 1. Landing.
 2. Login + base de datos + RLS + historial (con la demo respondiendo fijo).
 3. n8n chat con el agente real sobre la demo.
-4. n8n ingesta de archivos propios.
+4. n8n ingesta de archivos propios, por tandas: cada llamada a la base termina antes del timeout de 8 s de `authenticated`.
 5. Romperla (tests de seguridad y del checklist del kit) y publicar.

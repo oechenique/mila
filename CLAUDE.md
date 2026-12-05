@@ -189,10 +189,29 @@ Cada etapa tiene un entregable y una definición de hecho. No está hecha hasta 
   - **MCP de Lovable:** solo para leer (código, base, logs) y verificar RLS. Cualquier `query_database` que escriba se le pide antes al dueño del repo. No se usa `send_message`: el front va por GitHub para no gastar créditos.
   - **MCP de n8n:** se habilita al llegar al Bloque 2, exponiendo solo los workflows de Mila. Los workflows se exportan como JSON a `n8n/`, que es la fuente de verdad.
   - **OAuth de los dos MCP:** lo hace el dueño del repo.
-  - **Conexión de n8n a Postgres:** se verifica al arrancar el Bloque 2. Antes de crear tablas se presentan las dos opciones: (a) Supabase propio con usuario de permisos mínimos o (b) tools como funciones SQL fijas (RPC) llamadas con un rol acotado.
+  - **Conexión de n8n a la base (decidida en el Bloque 2):** Lovable Cloud, sin Supabase propio. Lovable Cloud no da un usuario de base propio ni muestra la contraseña, así que n8n no entra directo a Postgres:
+    - El navegador llama a una edge function, que valida la sesión y llama al webhook de n8n con un header secreto. Le pasa el mensaje y el token de sesión del usuario.
+    - n8n llama a funciones SQL fijas por la API de datos (`/rest/v1/rpc/<función>`) con la clave publicable y ese token. Las tools y la ingesta son esas funciones: no hay SQL libre.
+    - **El `user_id` sale de `auth.uid()` dentro de Postgres.** Ninguna función lo recibe como parámetro.
+    - RLS en todas las tablas. Las tablas tipo gold no se leen directo: `authenticated` y `anon` solo tienen `EXECUTE` sobre las funciones. Los datos de la demo se leen con una política para todos y no admiten escritura.
+    - n8n no guarda ninguna contraseña de la base ni la `service_role`. Solo tiene la clave publicable (es pública) y el secreto compartido con la edge function. Este esquema reemplaza el punto 4 de seguridad del pedido (n8n con usuario propio).
+    - **Verificado con Cloud activo (Bloque 2, paso 1):**
+      - La API de datos acepta las funciones con `GRANT EXECUTE` y las corta con `REVOKE` (`42501`, HTTP 401).
+      - `auth.uid()` devuelve el `sub` del token.
+      - Solo están expuestos `public` y `graphql_public`.
+      - Toda función nueva en `public` nace ejecutable por `anon` y `authenticated`, por el default del esquema y por `PUBLIC`. `ALTER DEFAULT PRIVILEGES ... IN SCHEMA public` no saca el de `PUBLIC`. Por eso cada función lleva `REVOKE EXECUTE ... FROM PUBLIC, anon, authenticated` y después el `GRANT` justo.
+      - El rol `sandbox_exec` de Lovable saltea RLS y tiene `SELECT` e `INSERT` por defecto en las tablas nuevas de `public`.
+      - La duración del token de sesión se mide cuando exista el login.
+  - **Timeout de la base, requisito del Bloque 4:** `authenticated` corta a los 8 s y `anon` a los 3 s. La ingesta desde n8n va por tandas: cada llamada a una función termina antes del timeout.
+  - **Migraciones:** la fuente de verdad son los archivos de `n8n/sql/`. Se aplican con `query_database` del MCP de Lovable, con aprobación del dueño del repo en cada escritura. No se tocan `drizzle/` ni `supabase/migrations/` de `mila-web`, y esas tablas y funciones no se cambian por el chat de Lovable (está en las Instrucciones del proyecto de Lovable).
+    - **DDL por `query_database` con `drizzle/migrations/` en `mila-web`: aceptado.** La tool avisa que ninguna migración de drizzle registra ese cambio. Se acepta porque la fuente de verdad de estas tablas y funciones es `n8n/sql/` y drizzle no las maneja.
   - **`mila-web`:** lo crea el dueño del repo desde Lovable al conectar GitHub. El Bloque 1 arranca cuando avisa que existe.
   - **Fuera de alcance en la web:** audios y edición de alias por el usuario.
   - **`OPENROUTER_DATA_COLLECTION=deny` es requisito del Bloque 3:** el workflow de chat de n8n tiene que mandarlo en cada llamada a OpenRouter, porque la landing promete que los proveedores de IA no guardan los mensajes para entrenar modelos. El Bloque 3 no está hecho sin un test que lo verifique.
+  - **Ejecuciones de n8n sin datos sensibles, requisito del Bloque 3:** los workflows no guardan los datos de las ejecuciones exitosas (ni token ni mensajes) y los errores quedan registrados sin el token. Como n8n guarda la entrada completa del webhook (headers incluidos) cuando una ejecución falla, se cumple así:
+    - En cada workflow: `saveDataSuccessExecution: "none"`, `saveDataErrorExecution: "none"`, `saveManualExecutions: false` y `saveExecutionProgress: false`.
+    - Un workflow de errores (`errorWorkflow`) registra solo metadatos: workflow, nodo, mensaje de error y hora. Nunca el token ni el texto del usuario.
+    - **Chequeo:** `tests/n8n/test_workflows.py` lee los JSON de `n8n/` y falla si algún workflow no tiene esos settings, si le falta el workflow de errores o si este copia headers, token o mensaje. En el Bloque 5 se suma la prueba en vivo: forzar un error y revisar por la API de n8n que ninguna ejecución guardada contenga un token (`eyJ…`) ni el mensaje.
 - **Hecho cuando:** se cumplen los criterios del spec y los tests de seguridad del pedido, con el link publicado.
 
 ### Fuera de alcance (no implementar)
