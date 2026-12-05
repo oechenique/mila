@@ -7,3 +7,4 @@ Cosas para mejorar que aparecen mientras se trabaja. No se implementan sin aprob
 - **Subir el Excel por Telegram (Etapa 5):** CLAUDE.md define las reglas de archivos subidos (solo `.xlsx`/`.csv`, tamaño máximo, sin macros), pero ninguna etapa pide recibirlos por el bot. Hoy se cargan en `data/landing/` a mano.
 - **Ráfagas e historial en memoria (Etapa 5):** se pierden al reiniciar el bot. Alcanza para un solo proceso; con más de uno haría falta guardarlos afuera.
 - **Logos en el cierre de la landing (Etapa 7, para el final):** reemplazar los nombres de SLA y Coderhouse del cierre por sus logos oficiales.
+- **Borrar la cuenta completa (Etapa 7, evaluar en el Bloque 5):** una edge function que borre el usuario de Auth (nombre y mail) además de sus datos. Necesita la `service_role` en los secrets de Lovable Cloud. Hoy "Borrar mis datos" borra la charla y las ventas, y la cuenta se elimina a pedido por mail.

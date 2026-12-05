@@ -216,6 +216,8 @@ Cada etapa tiene un entregable y una definición de hecho. No está hecha hasta 
     - Cualquier objeto de Mila en `public` que no sea función.
 
     Se corre antes de cerrar cada bloque. Un bloque no está hecho si devuelve filas.
+  - **"Borrar mis datos" (Bloque 2):** `borrar_mis_datos()` borra al instante la charla del usuario (mensajes, conversaciones y perfil), y desde el Bloque 4 también sus ventas. La cuenta de Auth no se toca: para eliminarla completa, la landing pide escribir al mail de contacto.
+  - **Rate limit, requisito del Bloque 3:** el conteo va en `mila.uso_mensajes`, que `borrar_mis_datos()` no borra. En el Bloque 2 el límite cuenta los mensajes guardados, así que borrarlos lo resetea.
   - **Timeout de la base, requisito del Bloque 4:** `authenticated` corta a los 8 s y `anon` a los 3 s. La ingesta desde n8n va por tandas: cada llamada a una función termina antes del timeout.
   - **Migraciones:** la fuente de verdad son los archivos de `n8n/sql/`. Se aplican con `query_database` del MCP de Lovable, con aprobación del dueño del repo en cada escritura. No se tocan `drizzle/` ni `supabase/migrations/` de `mila-web`, y esas tablas y funciones no se cambian por el chat de Lovable (está en las Instrucciones del proyecto de Lovable).
     - **DDL por `query_database` con `drizzle/migrations/` en `mila-web`: aceptado.** La tool avisa que ninguna migración de drizzle registra ese cambio. Se acepta porque la fuente de verdad de estas tablas y funciones es `n8n/sql/` y drizzle no las maneja.
