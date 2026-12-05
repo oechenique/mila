@@ -93,6 +93,27 @@ Sin tableros ni gráficos en ningún lado, tampoco en la landing.
 4. n8n ingesta de archivos propios, por tandas: cada llamada a la base termina antes del timeout de 8 s de `authenticated`.
 5. Romperla (tests de seguridad y del checklist del kit) y publicar.
 
+### Plan del Bloque 3 (acordado con el dueño del repo; un paso por vez, con aprobación)
+
+- **3.1 · Datos y gold de la demo en Postgres.** Tablas por usuario en `mila` (ventas crudas, rechazos, revisión de nombres y las cinco tablas tipo gold) y `mila.calcular_gold()`, que porta la lógica de dbt. La demo se carga con `scripts/exportar_demo_postgres.py`, que lee bronze de DuckDB. SQL en `n8n/sql/05` a `08`.
+  - **Estado de la base (2026-12-05, sin terminar):** aplicados `05`, `06`, `07` y la parte 1 de `08` (parámetros, seeds y filas 2–501). La parte 2 (filas 502–1001) se cortó por el límite del MCP y no se ejecutó por esa vía: hay que confirmar con `SELECT count(*), max(fila) FROM mila.ventas_crudas` si ya está (501 filas = falta). Faltan la parte 3 (filas 1002–1454) y `mila.calcular_gold`. Para completarlo se pega en el editor SQL de Lovable Cloud lo que falte del final de `08`. Después, verificación (checksum de DuckDB `d15cb9053aa85b5f542e88d8b50505a3` con 1453 filas, chequeo de permisos y comparación de gold).
+- **3.2 · Funciones de las tools.**
+  - Las 5 tools más `tool_periodo_de_ventas`: `SECURITY INVOKER`, `p_modo` cerrado (`demo` o `mis_datos`), validación de parámetros, `LIMIT`, el mismo JSON que las tools de Python y errores genéricos.
+  - `mila.uso_mensajes` y `registrar_uso()`: 10 por minuto y 200 por día. `borrar_mis_datos()` no lo borra.
+  - `guardar_turno()`.
+  - Chequeo de permisos en 0.
+- **3.3 · Test de los dos motores** con la cuenta de prueba (`tests/n8n/test_dos_motores.py`). Compara números con tolerancia: 0,01 en montos y precios, 0,001 en variaciones y atraso.
+- **3.4 · Workflows de n8n.**
+  - "Mila · Chat":
+    - Webhook con header secreto, validación y `registrar_uso`.
+    - Capa 1 de charla e intención "¿a quién visito?" con el resumen.
+    - Agente por HTTP a OpenRouter con `data_collection: deny`, 3 tools, 600 tokens e historial de 10 turnos.
+    - Guarda cada turno con `guardar_turno`.
+  - "Mila · Errores": registra solo metadatos.
+  - Ningún workflow guarda ejecuciones. Test sobre los JSON de `n8n/`.
+- **3.5 · Server function de TanStack** en `mila-web`: valida la sesión y llama al webhook, con los secrets en Lovable Cloud. El chat de la demo pasa por ahí.
+- **3.6 · Pruebas con el agente real:** preguntas del prototipo, el caso del pronombre y el de Navidad, más los chequeos y el commit de cierre.
+
 ## Estado de los criterios
 
 **Bloque 2 cerrado** (pruebas manuales del dueño del repo y `chequeo_permisos.sql` con 0 filas):
