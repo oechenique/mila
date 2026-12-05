@@ -92,3 +92,15 @@ Sin tableros ni gráficos en ningún lado, tampoco en la landing.
 3. n8n chat con el agente real sobre la demo.
 4. n8n ingesta de archivos propios, por tandas: cada llamada a la base termina antes del timeout de 8 s de `authenticated`.
 5. Romperla (tests de seguridad y del checklist del kit) y publicar.
+
+## Estado de los criterios
+
+**Bloque 2 cerrado** (pruebas manuales del dueño del repo y `chequeo_permisos.sql` con 0 filas):
+- **1 · cumplido:** al salir y volver a entrar, la charla sigue.
+- **4 · cumplido por chat; falta por API:** con dos cuentas (ventana normal e incógnito), cada una ve solo su charla. Las pruebas por API y cambiando IDs quedan para el Bloque 5.
+- **5 · cumplido para el historial:** el `user_id` sale de `mila.usuario_actual()` (el `sub` del token) y ninguna función lo recibe como parámetro.
+- **9 · cumplido en parte:**
+  - Solo se piden nombre y mail.
+  - "Borrar mis datos" borra la charla al instante, vuelve a la elección de modo y no toca la otra cuenta.
+  - El borrado automático a los 7 días llega con la ingesta (Bloque 4).
+  - La cuenta de Auth se elimina a pedido por mail.
