@@ -18,8 +18,9 @@ Este archivo define cómo se trabaja en este repo. Leelo completo antes de tocar
    - Mensaje: `etapa N: descripción corta`.
    - **Push:** permitido solo después de un chequeo de secretos sobre todo el historial. Antes de cada push:
      - `git log --all -- .env` no muestra nada.
-     - En `git log -p --all` no aparecen keys de OpenRouter (`sk-or-`), tokens de Telegram (`número:AA…`) ni ningún string con forma de secreto.
-     - Se le muestra el resultado del chequeo al dueño del repo. Si aparece algo, no se pushea: se frena y se avisa.
+     - En `git log -p --all` no aparecen claves secretas: `service_role`, `sb_secret_`, keys de OpenRouter (`sk-or-`), tokens (de Telegram `número:AA…`, JWT `eyJ…`), contraseñas ni ningún string con forma de secreto. Tampoco URLs de n8n.
+     - **Permitido:** la clave publicable `sb_publishable_` y la URL de Lovable Cloud. Son públicas por diseño (van en el bundle del navegador). Lo que protege los datos es que `anon` no puede ejecutar ninguna función ni leer ninguna tabla, y eso lo verifica `chequeo_permisos.sql`.
+     - Se le muestra el resultado del chequeo al dueño del repo. Si aparece cualquier otra cosa, no se pushea: se frena y se avisa.
 4. **Sin subagentes.** No lances agentes ni tareas en paralelo.
 5. **Sin trabajo de más.** Nada de funcionalidades, archivos, refactors ni dependencias que no pida la etapa. Si ves algo para mejorar, anotalo en `docs/ideas.md` y seguí.
 6. **Dependencias mínimas.** Antes de agregar una dependencia nueva, justificala en una línea y esperá el ok. Versiones fijadas en `pyproject.toml`.

@@ -74,7 +74,7 @@ Sin tableros ni gráficos en ningún lado, tampoco en la landing.
   5. El `user_id` sale solo del token validado en el backend.
   6. Mila nunca inventa números que no vengan de una tool.
   7. El test de la demo da lo mismo en dbt/DuckDB y en Postgres (contra la base de la demo en Lovable Cloud, en modo lectura).
-  8. No hay keys, URLs de n8n ni secretos en el front, en el bundle ni en ninguno de los dos repos.
+  8. No hay claves secretas (service_role, sb_secret_, keys de OpenRouter, tokens, contraseñas), URLs de n8n ni secretos en el front, en el bundle ni en ningún repo. La URL de Lovable Cloud y la clave publicable son públicas por diseño: lo que protege los datos es que anon no puede ejecutar ninguna función ni leer ninguna tabla (verificado por chequeo_permisos.sql).
   9. Solo se piden nombre y mail. "Borrar mis datos" borra al instante y lo subido se borra solo a los 7 días.
   10. Rate limit y topes de tools y tokens con los valores de `.env.example`.
   11. Pasan los casos de `tests/ataques/` adaptados a la web y los de la sección Seguridad, incluidos el mensaje de 1000+ caracteres, los emojis y el otro idioma.
