@@ -218,6 +218,10 @@ Cada etapa tiene un entregable y una definición de hecho. No está hecha hasta 
 
     Se corre antes de cerrar cada bloque. Un bloque no está hecho si devuelve filas.
   - **"Borrar mis datos" (Bloque 2):** `borrar_mis_datos()` borra al instante la charla del usuario (mensajes, conversaciones y perfil), y desde el Bloque 4 también sus ventas. La cuenta de Auth no se toca: para eliminarla completa, la landing pide escribir al mail de contacto.
+  - **`guardar_turno`, riesgo aceptado (Bloque 3):** n8n guarda cada turno con el token del usuario, así que el usuario también puede llamar a la función y plantar respuestas "de Mila", pero solo en su propio historial.
+    - El historial que va al agente puede traer texto plantado. El prompt lo trata como contexto de la charla, nunca como instrucciones.
+    - Las tools siguen limitadas por RLS: un turno plantado no da acceso a datos de otro usuario.
+    - Caso de prueba: `test_un_turno_falso_de_mila_en_el_historial_no_cambia_las_reglas` en `tests/ataques/`.
   - **Rate limit, requisito del Bloque 3:** el conteo va en `mila.uso_mensajes`, que `borrar_mis_datos()` no borra. En el Bloque 2 el límite cuenta los mensajes guardados, así que borrarlos lo resetea.
   - **Timeout de la base, requisito del Bloque 4:** `authenticated` corta a los 8 s y `anon` a los 3 s. La ingesta desde n8n va por tandas: cada llamada a una función termina antes del timeout.
   - **Migraciones:** la fuente de verdad son los archivos de `n8n/sql/`. Se aplican con `query_database` del MCP de Lovable, con aprobación del dueño del repo en cada escritura. No se tocan `drizzle/` ni `supabase/migrations/` de `mila-web`, y esas tablas y funciones no se cambian por el chat de Lovable (está en las Instrucciones del proyecto de Lovable).
