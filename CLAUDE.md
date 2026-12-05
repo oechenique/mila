@@ -192,7 +192,7 @@ Cada etapa tiene un entregable y una definición de hecho. No está hecha hasta 
   - **Conexión de n8n a la base (decidida en el Bloque 2):** Lovable Cloud, sin Supabase propio. Lovable Cloud no da un usuario de base propio ni muestra la contraseña, así que n8n no entra directo a Postgres:
     - El navegador llama a una edge function, que valida la sesión y llama al webhook de n8n con un header secreto. Le pasa el mensaje y el token de sesión del usuario.
     - n8n llama a funciones SQL fijas por la API de datos (`/rest/v1/rpc/<función>`) con la clave publicable y ese token. Las tools y la ingesta son esas funciones: no hay SQL libre.
-    - **El `user_id` sale de `auth.uid()` dentro de Postgres.** Ninguna función lo recibe como parámetro.
+    - **El `user_id` sale del token dentro de Postgres, con `mila.usuario_actual()`.** Hace lo mismo que `auth.uid()` (lee el `sub` del token), pero la puede ejecutar `mila_escritor`, que no tiene acceso al esquema `auth`. Ninguna función lo recibe como parámetro.
     - RLS en todas las tablas. Las tablas tipo gold no se leen directo: `authenticated` y `anon` solo tienen `EXECUTE` sobre las funciones. Los datos de la demo se leen con una política para todos y no admiten escritura.
     - n8n no guarda ninguna contraseña de la base ni la `service_role`. Solo tiene la clave publicable (es pública) y el secreto compartido con la edge function. Este esquema reemplaza el punto 4 de seguridad del pedido (n8n con usuario propio).
     - **Verificado con Cloud activo (Bloque 2, paso 1):**
@@ -202,11 +202,21 @@ Cada etapa tiene un entregable y una definición de hecho. No está hecha hasta 
       - Toda función nueva en `public` nace ejecutable por `anon` y `authenticated`, por el default del esquema y por `PUBLIC`. `ALTER DEFAULT PRIVILEGES ... IN SCHEMA public` no saca el de `PUBLIC`. Por eso cada función lleva `REVOKE EXECUTE ... FROM PUBLIC, anon, authenticated` y después el `GRANT` justo.
       - El rol `sandbox_exec` de Lovable saltea RLS y tiene `SELECT` e `INSERT` por defecto en las tablas nuevas de `public`.
       - La duración del token de sesión se mide cuando exista el login.
-  - **Esquema `mila` (decidido en el Bloque 2, con la prueba C):** las tablas de ventas, rechazos, revisión, alias, las tipo gold y el rate limit van en el esquema `mila`. En `public` solo quedan las funciones de las tools y la ingesta, más las tablas que el navegador lee directo con RLS (perfiles, conversaciones y mensajes).
+  - **Esquema `mila` (decidido en el Bloque 2, con la prueba C):** todo dato de usuario vive en `mila`, historial incluido (perfiles, conversaciones y mensajes). `public` solo tiene funciones. El front lee y escribe el historial solo por funciones, con el token del usuario y RLS.
     - La API de datos no expone `mila` (`PGRST106`) y `pg_graphql` no está instalado: las tablas no se tocan por REST.
     - `sandbox_exec` no tiene ningún permiso sobre `mila`. En `public` sí: saltea RLS y recibe `SELECT` e `INSERT` en cada tabla nueva. Las tablas de historial quedan a su alcance, igual que cualquier dato que aloja Lovable.
-    - Funciones con `SECURITY INVOKER` y `SET search_path = ''`. `authenticated` tiene `USAGE` sobre `mila` y solo los permisos de tabla que cada función necesita, con RLS por `auth.uid()`. Verificado: la función devuelve solo las filas del usuario y un `INSERT` sin permiso se rechaza. No se usa `SECURITY DEFINER`, porque correría como `postgres`, que saltea RLS.
-    - **REVOKE explícito en cada función de `public`:** `REVOKE EXECUTE ... FROM PUBLIC, anon, authenticated` y después el `GRANT` justo. El default de `public` les da `EXECUTE` a `anon` y `authenticated` aunque se saque el de `PUBLIC` con `ALTER DEFAULT PRIVILEGES` global (verificado). Las tablas de `public` llevan `REVOKE ALL ... FROM anon, authenticated`, porque nacen con todos los permisos para los dos.  - **Timeout de la base, requisito del Bloque 4:** `authenticated` corta a los 8 s y `anon` a los 3 s. La ingesta desde n8n va por tandas: cada llamada a una función termina antes del timeout.
+    - Todas las funciones llevan `SET search_path = ''`. RLS filtra por `mila.usuario_actual()`.
+    - **Lecturas:** `SECURITY INVOKER`. `authenticated` tiene `USAGE` sobre `mila` y solo `SELECT`. Verificado con la prueba C: la función devuelve solo las filas del usuario y un `INSERT` sin permiso se rechaza.
+    - **Escrituras:** `SECURITY DEFINER` con dueño `mila_escritor`, un rol sin login y sin `BYPASSRLS`. Es el único con `INSERT`/`UPDATE` y RLS le sigue aplicando. Nunca una función con dueño `postgres`, que saltea RLS.
+    - Los límites que valida la base (`mila.parametros`) son copia de `.env.example`, porque la base no lee `.env`. `tests/n8n/test_parametros.py` falla si difieren.
+    - **REVOKE explícito en cada función de `public`:** `REVOKE EXECUTE ... FROM PUBLIC, anon, authenticated` y después el `GRANT` justo. El default de `public` les da `EXECUTE` a `anon` y `authenticated` aunque se saque el de `PUBLIC` con `ALTER DEFAULT PRIVILEGES` global (verificado). Las tablas de `public` llevan `REVOKE ALL ... FROM anon, authenticated`, porque nacen con todos los permisos para los dos.  - **Chequeo de permisos, criterio de hecho de cada bloque:** `n8n/sql/chequeo_permisos.sql` devuelve 0 filas si está todo bien y una fila por problema. Detecta:
+    - Funciones de `public` ejecutables por `anon` o `PUBLIC`.
+    - Tablas de `mila` sin RLS.
+    - Tablas de `mila` con permisos de escritura directa para `authenticated` o `anon`.
+    - Cualquier objeto de Mila en `public` que no sea función.
+
+    Se corre antes de cerrar cada bloque. Un bloque no está hecho si devuelve filas.
+  - **Timeout de la base, requisito del Bloque 4:** `authenticated` corta a los 8 s y `anon` a los 3 s. La ingesta desde n8n va por tandas: cada llamada a una función termina antes del timeout.
   - **Migraciones:** la fuente de verdad son los archivos de `n8n/sql/`. Se aplican con `query_database` del MCP de Lovable, con aprobación del dueño del repo en cada escritura. No se tocan `drizzle/` ni `supabase/migrations/` de `mila-web`, y esas tablas y funciones no se cambian por el chat de Lovable (está en las Instrucciones del proyecto de Lovable).
     - **DDL por `query_database` con `drizzle/migrations/` en `mila-web`: aceptado.** La tool avisa que ninguna migración de drizzle registra ese cambio. Se acepta porque la fuente de verdad de estas tablas y funciones es `n8n/sql/` y drizzle no las maneja.
   - **`mila-web`:** lo crea el dueño del repo desde Lovable al conectar GitHub. El Bloque 1 arranca cuando avisa que existe.
