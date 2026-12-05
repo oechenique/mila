@@ -42,6 +42,8 @@ Este archivo define cómo se trabaja en este repo. Leelo completo antes de tocar
 | Audios | Transcripción antes del agente (proveedor configurable) |
 | Deploy | docker-compose |
 
+La web de la Etapa 7 suma Lovable, Lovable Cloud (Postgres + Auth) y n8n (detalle en la sección 3).
+
 Cualquier cambio de stack se consulta antes.
 
 ---
@@ -159,12 +161,31 @@ Cada etapa tiene un entregable y una definición de hecho. No está hecha hasta 
   - Otros tipos de mensaje (fotos, archivos) reciben un aviso de que por ahora solo lee texto y audios.
 - **Hecho cuando:** un usuario habilitado chatea con Mila desde el celu y uno no habilitado recibe un mensaje genérico.
 
-### Etapa 6 · Demo
-- `docker compose up` levanta todo. README con cómo correrlo.
-- **Hecho cuando:** alguien que clona el repo lo levanta siguiendo solo el README.
+### Etapa 6 · Demo (no se hizo)
+- Era: `docker compose up` levanta todo, con README para correrlo.
+- **Reemplazada por la Etapa 7:** una web pública con n8n en lugar de un Docker prendido las 24 horas.
+
+### Etapa 7 · Mila web
+- Pedido completo en [docs/pedido-etapa7-mila-web.md](docs/pedido-etapa7-mila-web.md). Lleva a Mila del bot de Telegram a una web pública que cualquiera puede probar: landing, registro, chat con historial, demo y datos propios.
+- **Stack de la etapa** (cambio aprobado; DuckDB + dbt y el bot de Telegram quedan como están):
+
+  | Pieza | Herramienta |
+  |---|---|
+  | Landing, login y chat (web y celu) | Lovable, en el repo aparte `mila-web` sincronizado con GitHub |
+  | Usuarios, conversaciones y ventas | Lovable Cloud (Postgres + Auth), con RLS por usuario |
+  | Ingesta y agente | n8n; los workflows van como JSON importables en `n8n/` de este repo |
+  | Modelo | OpenRouter, `openai/gpt-6-luna` |
+
+- Las cuentas siguen en el código: la lógica de gold se replica en SQL de Postgres por usuario.
+- **El test de la demo corre contra los dos motores:** dbt/DuckDB y Postgres. Si dan distinto, falla.
+- El chequeo de secretos antes de cada push cubre los dos repos: este y `mila-web`.
+- Orden: Paso 0 (investigación, sin construir nada) y después los bloques del pedido, uno por vez, con commit y aprobación.
+- **Hecho cuando:** se cumplen los criterios del spec y los tests de seguridad del pedido, con el link publicado.
 
 ### Fuera de alcance (no implementar)
 Iceberg, Airflow, conectores a Odoo/Salesforce/facturación, WhatsApp, multi-tenant, MCP. Están en el roadmap del README como etapas futuras.
+
+"MCP" se refiere al producto: Mila no expone ni consume MCP. Como herramienta de trabajo para desarrollar (por ejemplo Lovable o n8n) sí se puede usar.
 
 También queda afuera lo de escala de entity360:
 - CDC y SCD2
@@ -182,6 +203,10 @@ También queda afuera lo de escala de entity360:
 - **Secretos solo en `.env`** (ignorado por git). En el repo va `.env.example` con valores de mentira. Nunca imprimas, loguees ni hardcodees una key.
 - **Nunca datos reales en el repo.** `data/` está ignorado salvo los datos de ejemplo generados. Si aparece un archivo con datos reales, frená y avisá.
 - **Nada de `curl | bash`** ni scripts descargados de internet.
+- **Navegador** (Chrome con sesiones de Lovable y n8n abiertas):
+  - Se trabaja solo en pestañas nuevas. Las otras pestañas abiertas no se miran ni se tocan.
+  - En el Paso 0 de la Etapa 7 solo se mira y se lee: no se crean proyectos, workflows ni credenciales, y no se cambian configuración, planes ni facturación.
+  - Si algo pide contraseña, un pago o confirmar una acción, se frena y se avisa.
 - **El repo es público:** todo lo que se escribe asume que cualquiera lo va a leer.
 
 ---
@@ -271,6 +296,7 @@ Una etapa que toca al agente o al bot no está hecha si alguno de estos casos fa
 │   ├── seeds/
 │   └── tests/
 │       └── generic/
+├── n8n/                   # workflows exportados como JSON (Etapa 7)
 ├── scripts/
 │   ├── generar_ejemplo.py
 │   ├── evaluar_modelos.py
@@ -288,5 +314,7 @@ Una etapa que toca al agente o al bot no está hecha si alguno de estos casos fa
 │   └── tools/
 └── docs/
     ├── ideas.md
-    └── evaluacion-modelos.md
+    ├── evaluacion-modelos.md
+    ├── pedido-etapa7-mila-web.md
+    └── logotipo/
 ```
